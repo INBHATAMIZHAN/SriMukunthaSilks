@@ -125,8 +125,8 @@ export function useTryOn(initialSaree: TryOnSareeRef) {
     }
   }, []);
 
-  const generate = useCallback(
-    async (targetSaree: TryOnSareeRef = saree) => {
+  const generateForSaree = useCallback(
+    async (targetSaree: TryOnSareeRef) => {
       if (!mode) return;
       setScreen("generating");
       setErrorMessage(null);
@@ -181,8 +181,10 @@ export function useTryOn(initialSaree: TryOnSareeRef) {
         setScreen("result");
       }
     },
-    [mode, photoFile, measurements, saree, runStageAnimation],
+    [mode, photoFile, measurements, runStageAnimation],
   );
+
+  const generate = useCallback(() => generateForSaree(saree), [generateForSaree, saree]);
 
   const tryAnotherSaree = useCallback(
     (next: TryOnSareeRef) => {
@@ -191,9 +193,9 @@ export function useTryOn(initialSaree: TryOnSareeRef) {
       setErrorMessage(null);
       setStage("idle");
       setScreen(mode ? "generating" : "choose");
-      if (mode) void generate(next);
+      if (mode) void generateForSaree(next);
     },
-    [mode, generate],
+    [mode, generateForSaree],
   );
 
   const reset = useCallback(() => {

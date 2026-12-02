@@ -38,6 +38,7 @@ export const Route = createFileRoute("/api/orders/quote")({
           const message =
             error instanceof Error ? error.message : "Could not calculate the order total.";
           if (
+            message.includes("no longer available") ||
             message.includes("not available") ||
             message.includes("not enough stock") ||
             message.includes("discount code")

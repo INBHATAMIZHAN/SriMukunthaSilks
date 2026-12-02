@@ -38,6 +38,7 @@ export const Route = createFileRoute("/api/orders/")({
         } catch (error) {
           const message = error instanceof Error ? error.message : "Could not create the order.";
           if (
+            message.includes("no longer available") ||
             message.includes("not available") ||
             message.includes("not enough stock") ||
             message.includes("discount code")

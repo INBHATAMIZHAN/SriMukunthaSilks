@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -63,13 +64,14 @@ function load<T>(key: string, fallback: T): T {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const { sarees } = useCatalog();
+  const { sarees, loading: catalogLoading, error: catalogError } = useCatalog();
   const [ready, setReady] = useState(false);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [coupon, setCoupon] = useState<string | null>(null);
+  const lastUnavailableCartRef = useRef("");
 
   useEffect(() => {
     setCart(load("sms-cart", []));
@@ -92,6 +94,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       /* storage unavailable */
     }
   }, [ready, cart, wishlist, recent, orders, coupon]);
+
+  useEffect(() => {
+    if (!ready || catalogLoading || catalogError) return;
+
+    const unavailable = cart.filter((line) => {
+      const saree = sarees.find((item) => item.id === line.id);
+      return !saree || !saree.sizes.includes(line.size);
+    });
+    if (unavailable.length === 0) return;
+
+    const signature = unavailable.map(({ id, size }) => `${id}:${size}`).join("|");
+    if (lastUnavailableCartRef.current !== signature) {
+      toast.error("Unavailable sarees were removed from your bag. Please review your cart.");
+      lastUnavailableCartRef.current = signature;
+    }
+
+    setCart((current) =>
+      current.filter((line) => {
+        const saree = sarees.find((item) => item.id === line.id);
+        return saree?.sizes.includes(line.size) ?? false;
+      }),
+    );
+  }, [cart, catalogError, catalogLoading, ready, sarees]);
 
   const addToCart = useCallback(
     (id: string, size = "5.5m", qty = 1) => {

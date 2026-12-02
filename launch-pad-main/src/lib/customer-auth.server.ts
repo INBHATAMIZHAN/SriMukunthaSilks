@@ -1,6 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { ObjectId, type Document } from "mongodb";
 import { getMongoDatabase, mongoCollections } from "@/lib/mongo.server";
+import { isSameOriginRequest } from "@/lib/request-origin.server";
 
 const SESSION_COOKIE = "sms_customer_session";
 const SESSION_DURATION_SECONDS = 365 * 24 * 60 * 60;
@@ -189,8 +190,7 @@ export function expiredCustomerSessionCookie(): string {
 }
 
 export function isSameOriginCustomerRequest(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  return origin !== null && origin === new URL(request.url).origin;
+  return isSameOriginRequest(request);
 }
 
 export function customerBackendFailure(error: unknown, operation: string): Response {

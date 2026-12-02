@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getMongoDatabase, mongoCollections } from "@/lib/mongo.server";
+import { isSameOriginRequest as validateSameOriginRequest } from "@/lib/request-origin.server";
 
 const SESSION_COOKIE = "sms_admin_session";
 const SESSION_DURATION_SECONDS = 8 * 60 * 60;
@@ -29,7 +30,9 @@ export async function verifyAdminCredentials(username: string, password: string)
   const expectedUsername = process.env["MONGODB_ADMIN_USERNAME"];
   const expectedPassword = process.env["MONGODB_ADMIN_PASSWORD"];
   if (!expectedUsername || !expectedPassword) {
-    throw new Error("Missing MONGODB_ADMIN_USERNAME or MONGODB_ADMIN_PASSWORD environment variable.");
+    throw new Error(
+      "Missing MONGODB_ADMIN_USERNAME or MONGODB_ADMIN_PASSWORD environment variable.",
+    );
   }
   return timingSafeMatch(username, expectedUsername) && timingSafeMatch(password, expectedPassword);
 }
@@ -59,7 +62,9 @@ export async function getAdminUsername(request: Request): Promise<string | null>
   const expectedUsername = process.env["MONGODB_ADMIN_USERNAME"];
   const expectedPassword = process.env["MONGODB_ADMIN_PASSWORD"];
   if (!expectedUsername || !expectedPassword) {
-    throw new Error("Missing MONGODB_ADMIN_USERNAME or MONGODB_ADMIN_PASSWORD environment variable.");
+    throw new Error(
+      "Missing MONGODB_ADMIN_USERNAME or MONGODB_ADMIN_PASSWORD environment variable.",
+    );
   }
 
   const database = await getMongoDatabase();
@@ -90,8 +95,7 @@ export function expiredAdminSessionCookie(): string {
 }
 
 export function isSameOriginRequest(request: Request): boolean {
-  const origin = request.headers.get("origin");
-  return origin !== null && origin === new URL(request.url).origin;
+  return validateSameOriginRequest(request);
 }
 
 export function backendFailure(error: unknown, operation: string): Response {

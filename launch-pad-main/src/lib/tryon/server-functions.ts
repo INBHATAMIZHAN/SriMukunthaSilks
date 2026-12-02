@@ -38,17 +38,20 @@ const measurementsSchema = z.object({
   waistCm: z.number().min(30).max(200).optional(),
   hipCm: z.number().min(40).max(200).optional(),
   shoulderCm: z.number().min(20).max(100).optional(),
-  skinTone: z.string().optional(),
-  ageRange: z.string().optional(),
+  skinTone: z.enum(["fair", "wheatish", "medium", "tan", "deep"]).optional(),
+  ageRange: z.enum(["18-24", "25-34", "35-44", "45-54", "55+"]).optional(),
 });
 
 const generateSchema = z.object({
   sareeId: z.string().min(1).max(200),
   mode: z.enum(["photo", "measurements"]),
-  photoBase64: z.string().optional(),
-  photoMimeType: z.string().optional(),
+  photoBase64: z
+    .string()
+    .max(Math.ceil((MAX_PHOTO_BYTES * 4) / 3) + 4)
+    .optional(),
+  photoMimeType: z.string().max(100).optional(),
   measurements: measurementsSchema.optional(),
-  sessionId: z.string(),
+  sessionId: z.string().min(1).max(128),
 });
 
 /** Friendly, non-technical messages only — never leak provider/stack errors to the customer. */
@@ -62,6 +65,8 @@ function friendlyFor(err: unknown): string {
   if (code.startsWith("reference_image"))
     return "This saree is currently unavailable for AI Try-On.";
   if (code === "ai_not_configured")
+    return "AI generation is temporarily unavailable. Please try again.";
+  if (code === "ai_provider_invalid")
     return "AI generation is temporarily unavailable. Please try again.";
   if (code === "ai_rate_limited")
     return "AI Try-On is busy right now. Please try again in a moment.";
@@ -90,6 +95,9 @@ export const generateTryOn = createServerFn({ method: "POST" })
         throw new Error(FRIENDLY_PHOTO_ERROR);
       }
       if (!ALLOWED_MIME.has(data.photoMimeType.toLowerCase())) {
+        throw new Error(FRIENDLY_PHOTO_ERROR);
+      }
+      if (data.photoBase64.length % 4 !== 0 || !/^[a-z0-9+/]+={0,2}$/i.test(data.photoBase64)) {
         throw new Error(FRIENDLY_PHOTO_ERROR);
       }
       if (estimateBase64Bytes(data.photoBase64) > MAX_PHOTO_BYTES) {
@@ -129,9 +137,9 @@ export const generateTryOn = createServerFn({ method: "POST" })
     let auditClient: SupabaseClient | null = null;
     let auditRowId: string | null = null;
     if (process.env["SUPABASE_URL"] && process.env["SUPABASE_SERVICE_ROLE_KEY"]) {
-      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      auditClient = supabaseAdmin;
       try {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        auditClient = supabaseAdmin;
         const request = getRequest();
         const authHeader = request?.headers.get("authorization");
         if (authHeader?.startsWith("Bearer ")) {
@@ -139,26 +147,27 @@ export const generateTryOn = createServerFn({ method: "POST" })
           const { data: claims } = await supabaseAdmin.auth.getClaims(token);
           userId = claims?.claims?.sub ?? null;
         }
-      } catch {
-        // Try-on remains available to guests and when optional auth lookup fails.
-      }
+        const { data: row, error: insertError } = await untyped(supabaseAdmin)
+          .from("tryon_results")
+          .insert({
+            user_id: userId,
+            session_id: data.sessionId,
+            saree_id: saree.id,
+            mode: data.mode,
+            status: "processing",
+          })
+          .select()
+          .single();
 
-      const { data: row, error: insertError } = await untyped(supabaseAdmin)
-        .from("tryon_results")
-        .insert({
-          user_id: userId,
-          session_id: data.sessionId,
-          saree_id: saree.id,
-          mode: data.mode,
-          status: "processing",
-        })
-        .select()
-        .single();
-
-      if (insertError) {
-        console.error("[tryon] failed to create result row", insertError);
-      } else {
-        auditRowId = row?.id ?? null;
+        if (insertError) {
+          console.error("[tryon] failed to create result row", insertError);
+          auditClient = null;
+        } else {
+          auditRowId = row?.id ?? null;
+        }
+      } catch (error) {
+        console.error("[tryon] result auditing is unavailable", error);
+        auditClient = null;
       }
     } else {
       console.warn(
@@ -184,7 +193,6 @@ export const generateTryOn = createServerFn({ method: "POST" })
             .from("tryon_results")
             .update({
               status: "completed",
-              result_image_url: result.imageUrl,
               is_demo: result.isDemo,
             })
             .eq("id", auditRowId);

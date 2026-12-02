@@ -22,6 +22,7 @@ export function catalogSareeToTryOnRef(s: Saree): TryOnSareeRef {
     category: s.category,
     mainImage: s.mainImage,
     galleryImages: s.galleryImages,
+    sizes: s.sizes,
     tryOnReferenceImage: s.tryOnReferenceImage,
   };
 }
@@ -203,6 +204,9 @@ export function TryOnModal({ saree, onClose }: { saree: TryOnSareeRef; onClose: 
                       tryOn.setScreen(tryOn.mode ?? "choose");
                     }}
                     onTryAnother={() => setShowPicker(true)}
+                    sareeId={tryOn.saree.id}
+                    sareeSize={tryOn.saree.sizes?.[0] ?? "5.5m"}
+                    mode={tryOn.mode}
                   />
                 )}
               </motion.div>

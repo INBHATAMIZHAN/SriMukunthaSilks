@@ -103,6 +103,10 @@ export function PhotoUploadStep({
             </li>
           ))}
         </ul>
+        <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
+          Your photo is sent to our AI provider to create this preview. This app does not save your
+          photo; the provider's privacy and retention terms apply.
+        </p>
       </div>
     </div>
   );

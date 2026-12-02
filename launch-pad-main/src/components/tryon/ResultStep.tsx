@@ -1,8 +1,10 @@
 import { Heart, RefreshCcw, ShoppingBag, Sparkles, Zap } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useCustomer } from "@/lib/customer-context";
+import { useStore } from "@/lib/store";
 import { BeforeAfterSlider } from "./BeforeAfterSlider";
 import type { TryOnResult } from "@/lib/tryon/types";
+import { useNavigate } from "@tanstack/react-router";
 
 export function ResultStep({
   result,
@@ -10,13 +12,23 @@ export function ResultStep({
   onRegenerate,
   onTryAnother,
   onChangePhoto,
+  sareeId,
+  sareeSize,
+  mode,
 }: {
   result: TryOnResult | null;
   errorMessage: string | null;
   onRegenerate: () => void;
   onTryAnother: () => void;
   onChangePhoto: () => void;
+  sareeId: string;
+  sareeSize: string;
+  mode: "photo" | "measurements" | null;
 }) {
+  const { addToCart, toggleWish, wishlist } = useStore();
+  const { customer } = useCustomer();
+  const navigate = useNavigate();
+
   if (errorMessage) {
     return (
       <div className="flex flex-col items-center gap-6 py-16 text-center">
@@ -26,7 +38,7 @@ export function ResultStep({
             Try Again
           </Button>
           <Button variant="outline" onClick={onChangePhoto}>
-            Choose Another Photo
+            {mode === "measurements" ? "Edit Measurements" : "Choose Another Photo"}
           </Button>
         </div>
       </div>
@@ -65,23 +77,21 @@ export function ResultStep({
       </p>
 
       <div className="mx-auto mt-6 flex max-w-sm flex-wrap justify-center gap-3">
-        <Button
-          variant="outline"
-          className="gap-2"
-          onClick={() => toast.success("Saved to your wishlist.")}
-        >
-          <Heart className="h-4 w-4" /> Wishlist
+        <Button variant="outline" className="gap-2" onClick={() => toggleWish(sareeId)}>
+          <Heart className={`h-4 w-4 ${wishlist.includes(sareeId) ? "fill-current" : ""}`} />
+          {wishlist.includes(sareeId) ? "Wishlisted" : "Wishlist"}
         </Button>
-        <Button
-          variant="outline"
-          className="gap-2"
-          onClick={() => toast.success("Added to your bag.")}
-        >
+        <Button variant="outline" className="gap-2" onClick={() => addToCart(sareeId, sareeSize)}>
           <ShoppingBag className="h-4 w-4" /> Add to Cart
         </Button>
         <Button
           className="gap-2 bg-maroon-deep text-cream hover:bg-maroon"
-          onClick={() => toast.success("Taking you to checkout.")}
+          onClick={() => {
+            addToCart(sareeId, sareeSize);
+            void navigate(
+              customer ? { to: "/checkout" } : { to: "/login", search: { redirect: "/checkout" } },
+            );
+          }}
         >
           <Zap className="h-4 w-4" /> Buy Now
         </Button>
@@ -92,7 +102,8 @@ export function ResultStep({
           <Sparkles className="h-4 w-4" /> Regenerate
         </Button>
         <Button variant="ghost" className="gap-2 text-maroon" onClick={onChangePhoto}>
-          <RefreshCcw className="h-4 w-4" /> Change Photo
+          <RefreshCcw className="h-4 w-4" />
+          {mode === "measurements" ? "Edit Measurements" : "Change Photo"}
         </Button>
         <Button variant="ghost" className="gap-2 text-maroon" onClick={onTryAnother}>
           Try Another Saree

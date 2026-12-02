@@ -4,7 +4,7 @@
  * Architecture (provider abstraction — swap providers without touching the app):
  *
  *   TryOnProvider.generateTryOn({ personImage, sareeImages, prompt, negativePrompt })
- *     ├─ "lovable"  → Lovable AI Gateway  /v1/images/generations  (default, no user key)
+ *     ├─ "lovable"  → Lovable AI Gateway  /v1/chat/completions
  *     ├─ "gemini"   → Google Generative Language API  (image editing)
  *     └─ "custom"   → your own image-to-image / virtual-try-on endpoint
  *
@@ -15,8 +15,9 @@
 import type { TryOnGenerateRequest, TryOnResult } from "./types";
 import { generateId } from "./uuid";
 
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/images/generations";
+const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const DEFAULT_MODEL = "google/gemini-3.1-flash-image";
+const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-image";
 const GENERATION_TIMEOUT_MS = 120_000;
 const FETCH_TIMEOUT_MS = 20_000;
 const ALLOWED_IMAGE_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
@@ -137,6 +138,15 @@ const dataUrl = (img: PreparedImage) => `data:${img.mimeType};base64,${img.base6
 
 /* ------------------------------------------------------------- providers */
 
+function imageFromDataUrl(url: string): PreparedImage | null {
+  const match = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([a-z0-9+/]+={0,2})$/i.exec(url);
+  if (!match) return null;
+  const mimeType = match[1]!.toLowerCase();
+  const base64 = match[2]!;
+  if (Buffer.from(base64, "base64").byteLength < 512) return null;
+  return { base64, mimeType };
+}
+
 /** Lovable AI Gateway — Gemini image editing (image input + image output). */
 function lovableGatewayProvider(apiKey: string, model: string): TryOnProvider {
   return {
@@ -173,10 +183,26 @@ function lovableGatewayProvider(apiKey: string, model: string): TryOnProvider {
         }
         const json = (await res.json()) as {
           data?: { b64_json?: string }[];
+          choices?: {
+            message?: {
+              images?: { image_url?: { url?: string } }[];
+              content?: { type?: string; image_url?: { url?: string } }[];
+            };
+          }[];
           error?: { message?: string };
         };
-        const b64 = json.data?.[0]?.b64_json;
-        if (!b64) {
+        const message = json.choices?.[0]?.message;
+        const outputImageUrl =
+          message?.images?.find((item) => item.image_url?.url)?.image_url?.url ??
+          (Array.isArray(message?.content)
+            ? message.content.find((item) => item.image_url?.url)?.image_url?.url
+            : undefined);
+        const image =
+          (outputImageUrl ? imageFromDataUrl(outputImageUrl) : null) ??
+          (json.data?.[0]?.b64_json
+            ? { base64: json.data[0].b64_json, mimeType: "image/png" }
+            : null);
+        if (!image) {
           console.error("[TRYON] AI_PROVIDER_ERROR no image in response", {
             provider: "lovable",
             model,
@@ -184,7 +210,7 @@ function lovableGatewayProvider(apiKey: string, model: string): TryOnProvider {
           });
           throw new Error("ai_returned_no_image");
         }
-        return { base64: b64, mimeType: "image/png" };
+        return image;
       } finally {
         clear();
       }
@@ -288,24 +314,28 @@ function customProvider(apiKey: string, model: string, url: string): TryOnProvid
 
 /** Resolve the configured provider. Throws when no image-capable provider is available. */
 export function resolveProvider(): TryOnProvider {
-  const configured = (process.env["AI_PROVIDER"] ?? process.env["AI_TRYON_PROVIDER"] ?? "").trim();
+  const configured = (process.env["AI_PROVIDER"] ?? process.env["AI_TRYON_PROVIDER"] ?? "")
+    .trim()
+    .toLowerCase();
   const apiKey = process.env["AI_API_KEY"] ?? process.env["AI_TRYON_API_KEY"];
   const model = process.env["AI_MODEL"] ?? DEFAULT_MODEL;
   const customUrl = process.env["AI_API_URL"] ?? process.env["AI_TRYON_API_URL"];
+  const gatewayKey = process.env["LOVABLE_API_KEY"];
 
-  if (configured === "gemini") {
+  if (configured === "gemini" || (!configured && !gatewayKey && apiKey)) {
     if (!apiKey) throw new Error("ai_not_configured");
-    return geminiProvider(apiKey, process.env["AI_MODEL"] ?? "gemini-2.5-flash-image");
+    return geminiProvider(apiKey, process.env["AI_MODEL"] ?? DEFAULT_GEMINI_MODEL);
   }
   if (configured === "custom") {
     if (!apiKey || !customUrl) throw new Error("ai_not_configured");
     return customProvider(apiKey, model, customUrl);
   }
-
-  // Default: Lovable AI Gateway (server-managed key, image-to-image capable).
-  const gatewayKey = process.env["LOVABLE_API_KEY"];
-  if (!gatewayKey) throw new Error("ai_not_configured");
-  return lovableGatewayProvider(gatewayKey, model);
+  if (configured === "lovable" || (!configured && gatewayKey)) {
+    if (!gatewayKey) throw new Error("ai_not_configured");
+    return lovableGatewayProvider(gatewayKey, model);
+  }
+  if (!configured) throw new Error("ai_not_configured");
+  throw new Error("ai_provider_invalid");
 }
 
 /* ------------------------------------------------------------ orchestration */

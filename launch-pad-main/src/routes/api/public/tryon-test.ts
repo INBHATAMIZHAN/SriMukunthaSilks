@@ -8,6 +8,14 @@ export const Route = createFileRoute("/api/public/tryon-test")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const diagnosticToken = process.env["TRYON_DIAGNOSTIC_TOKEN"];
+        if (
+          !diagnosticToken ||
+          request.headers.get("authorization") !== `Bearer ${diagnosticToken}`
+        ) {
+          return Response.json({ success: false, error: "not_found" }, { status: 404 });
+        }
+
         const url = new URL(request.url);
         const sareeId = url.searchParams.get("sareeId") ?? "saree-1";
         try {

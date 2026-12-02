@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { generateTryOn } from "@/lib/tryon/server-functions";
 import { generateId } from "@/lib/tryon/uuid";
 import type {
@@ -19,20 +19,38 @@ function fileToBase64(file: File): Promise<string> {
       const result = reader.result as string;
       resolve(result.split(",")[1] ?? "");
     };
-    reader.onerror = () => reject(new Error("read_failed"));
+    reader.onerror = () =>
+      reject(new Error("We couldn't read that photo. Please choose another image and try again."));
     reader.readAsDataURL(file);
   });
+}
+
+function makeCacheKey(
+  sareeId: string,
+  mode: TryOnMode,
+  photoFile: File | null,
+  measurements: TryOnMeasurements,
+): string {
+  const input =
+    mode === "photo" && photoFile
+      ? `${photoFile.name}:${photoFile.size}:${photoFile.lastModified}`
+      : JSON.stringify(measurements);
+  return `${sareeId}:${mode}:${input}`;
 }
 
 function getSessionId(): string {
   if (typeof window === "undefined") return "server";
   const KEY = "sms_tryon_session";
-  let id = window.sessionStorage.getItem(KEY);
-  if (!id) {
-    id = generateId();
-    window.sessionStorage.setItem(KEY, id);
+  try {
+    let id = window.sessionStorage.getItem(KEY);
+    if (!id) {
+      id = generateId();
+      window.sessionStorage.setItem(KEY, id);
+    }
+    return id;
+  } catch {
+    return generateId();
   }
-  return id;
 }
 
 export type TryOnScreen = "choose" | "photo" | "measurements" | "generating" | "result";
@@ -62,19 +80,24 @@ export function useTryOn(initialSaree: TryOnSareeRef) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const resultCache = useRef<Map<string, TryOnResult>>(new Map());
 
-  const cacheKey = useMemo(
-    () => `${saree.id}:${mode ?? ""}:${photoFile?.name ?? "measurements"}`,
-    [saree.id, mode, photoFile],
-  );
-
   const validateAndSetPhoto = useCallback((file: File) => {
     if (!ALLOWED_TYPES.includes(file.type.toLowerCase())) {
+      setPhotoFile(null);
+      setPhotoPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
       setPhotoError(
         "Please upload a clear full-body photograph for a better virtual try-on result.",
       );
       return;
     }
     if (file.size > MAX_PHOTO_BYTES) {
+      setPhotoFile(null);
+      setPhotoPreviewUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
       setPhotoError("That photo is a little too large. Please upload an image under 10 MB.");
       return;
     }
@@ -102,55 +125,64 @@ export function useTryOn(initialSaree: TryOnSareeRef) {
     }
   }, []);
 
-  const generate = useCallback(async () => {
-    if (!mode) return;
-    setScreen("generating");
-    setErrorMessage(null);
-    const stageAnim = runStageAnimation();
+  const generate = useCallback(
+    async (targetSaree: TryOnSareeRef = saree) => {
+      if (!mode) return;
+      setScreen("generating");
+      setErrorMessage(null);
+      const stageAnim = runStageAnimation();
 
-    try {
-      const cached = resultCache.current.get(cacheKey);
-      let generated: TryOnResult;
+      try {
+        const cacheKey = makeCacheKey(targetSaree.id, mode, photoFile, measurements);
+        const cached = resultCache.current.get(cacheKey);
+        let generated: TryOnResult;
 
-      if (cached) {
-        generated = cached;
-      } else if (mode === "photo") {
-        if (!photoFile)
-          throw new Error(
-            "Please upload a clear full-body photograph for a better virtual try-on result.",
-          );
-        const photoBase64 = await fileToBase64(photoFile);
-        generated = await generateTryOn({
-          data: {
-            sareeId: saree.id,
-            mode: "photo",
-            photoBase64,
-            photoMimeType: photoFile.type,
-            sessionId: getSessionId(),
-          },
-        });
-      } else {
-        generated = await generateTryOn({
-          data: { sareeId: saree.id, mode: "measurements", measurements, sessionId: getSessionId() },
-        });
+        if (cached) {
+          generated = cached;
+        } else if (mode === "photo") {
+          if (!photoFile)
+            throw new Error(
+              "Please upload a clear full-body photograph for a better virtual try-on result.",
+            );
+          const photoBase64 = await fileToBase64(photoFile);
+          generated = await generateTryOn({
+            data: {
+              sareeId: targetSaree.id,
+              mode: "photo",
+              photoBase64,
+              photoMimeType: photoFile.type,
+              sessionId: getSessionId(),
+            },
+          });
+        } else {
+          generated = await generateTryOn({
+            data: {
+              sareeId: targetSaree.id,
+              mode: "measurements",
+              measurements,
+              sessionId: getSessionId(),
+            },
+          });
+        }
+
+        resultCache.current.set(cacheKey, generated);
+        await stageAnim;
+        setStage("ready");
+        setResult(generated);
+        setScreen("result");
+      } catch (err) {
+        await stageAnim;
+        setStage("error");
+        setErrorMessage(
+          err instanceof Error && err.message
+            ? err.message
+            : "Sorry, we couldn't create your preview right now. Please try again.",
+        );
+        setScreen("result");
       }
-
-      resultCache.current.set(cacheKey, generated);
-      await stageAnim;
-      setStage("ready");
-      setResult(generated);
-      setScreen("result");
-    } catch (err) {
-      await stageAnim;
-      setStage("error");
-      setErrorMessage(
-        err instanceof Error && err.message
-          ? err.message
-          : "Sorry, we couldn't create your preview right now. Please try again.",
-      );
-      setScreen("result");
-    }
-  }, [mode, photoFile, measurements, saree, cacheKey, runStageAnimation]);
+    },
+    [mode, photoFile, measurements, saree, runStageAnimation],
+  );
 
   const tryAnotherSaree = useCallback(
     (next: TryOnSareeRef) => {
@@ -159,7 +191,7 @@ export function useTryOn(initialSaree: TryOnSareeRef) {
       setErrorMessage(null);
       setStage("idle");
       setScreen(mode ? "generating" : "choose");
-      if (mode) void generate();
+      if (mode) void generate(next);
     },
     [mode, generate],
   );

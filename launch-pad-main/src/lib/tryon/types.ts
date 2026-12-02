@@ -12,7 +12,9 @@ export const BODY_SHAPES: { value: BodyShape; label: string }[] = [
   { value: "not_sure", label: "Not Sure" },
 ];
 
-export const SKIN_TONES: { value: string; swatch: string; label: string }[] = [
+export type SkinTone = "fair" | "wheatish" | "medium" | "tan" | "deep";
+
+export const SKIN_TONES: { value: SkinTone; swatch: string; label: string }[] = [
   { value: "fair", swatch: "#F4D6BE", label: "Fair" },
   { value: "wheatish", swatch: "#E0AC79", label: "Wheatish" },
   { value: "medium", swatch: "#C68A5D", label: "Medium" },
@@ -33,8 +35,8 @@ export type TryOnMeasurements = {
   waistCm?: number | undefined;
   hipCm?: number | undefined;
   shoulderCm?: number | undefined;
-  skinTone?: string | undefined;
-  ageRange?: string | undefined;
+  skinTone?: SkinTone | undefined;
+  ageRange?: (typeof AGE_RANGES)[number] | undefined;
 };
 
 export type TryOnSareeRef = {
@@ -47,6 +49,7 @@ export type TryOnSareeRef = {
   category: string;
   mainImage: string;
   galleryImages: string[];
+  sizes?: string[] | undefined;
   tryOnReferenceImage?: string | undefined;
 };
 

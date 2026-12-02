@@ -10,7 +10,7 @@ flow is unchanged; only the backend plumbing is idiomatic to this codebase.
 - **"✨ AI Try Saree" button** on every saree card (`ProductCard.tsx`,
   `LiveSareeCard.tsx`), gated by `saree.tryOnEnabled`.
 - **Full-screen try-on flow** (`src/components/tryon/`): choose mode → upload
-  photo *or* enter measurements → staged "Preparing / Understanding /
+  photo _or_ enter measurements → staged "Preparing / Understanding /
   Draping / Creating" loading animation → result screen with a draggable
   before/after slider, Wishlist / Add to Cart / Buy Now, Regenerate, Change
   Photo, and Try Another Saree (reuses the same photo/measurements).
@@ -26,8 +26,9 @@ flow is unchanged; only the backend plumbing is idiomatic to this codebase.
 - **Pluggable AI provider adapter** (`src/lib/tryon/ai-provider.server.ts`):
   builds the two prompts from spec sections 26–27, sends the saree's
   `mainImage` + `galleryImages` + `tryOnReferenceImage` as clothing
-  reference, and calls Gemini's image model (or a custom HTTP endpoint).
-  **Runs in demo mode until you configure it** — see `.env.example`.
+  reference, and calls Gemini's image model (or the Lovable gateway/custom
+  HTTP endpoint). It requires a server-side provider key; it does not return
+  a fake/demo image when generation is unavailable.
 - **Supabase migration** (`supabase/migrations/20260809120000_ai_saree_tryon.sql`):
   `tryon_profiles` (saved measurement profiles, RLS-scoped per user),
   `tryon_results` (generation audit log/cache), and storage buckets for
@@ -39,21 +40,24 @@ flow is unchanged; only the backend plumbing is idiomatic to this codebase.
 
 ## Going live with real AI generation
 
-1. Get an API key from your chosen provider (Gemini's image model is wired
-   up out of the box).
+1. Get a Gemini API key from Google AI Studio, or choose another supported
+   provider.
 2. Add to `.env`:
    ```
-   AI_TRYON_PROVIDER=gemini
-   AI_TRYON_API_KEY=your-key
+   AI_PROVIDER=gemini
+   AI_API_KEY=your-key
+   AI_MODEL=gemini-2.5-flash-image
    ```
-3. Apply the Supabase migration (Lovable applies `supabase/migrations/*.sql`
-   automatically; `src/integrations/supabase/types.ts` will regenerate to
-   include `tryon_profiles`/`tryon_results` once that happens — until then a
-   couple of calls in `server-functions.ts` use a single documented `any`
-   cast, clearly marked, to bridge the gap).
-4. To use a different provider, implement one function in
-   `ai-provider.server.ts` (`callCustomEndpoint` is a ready-made template)
-   and set `AI_TRYON_PROVIDER=custom` + `AI_TRYON_API_URL`.
+   In Render, add these as server environment variables (never `VITE_`).
+   Connecting Supabase does not provide an AI provider key.
+3. Optional Supabase auditing/profile persistence uses `SUPABASE_URL` plus
+   `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY`. Generation still
+   works if Supabase auditing is unavailable.
+4. To use the Lovable gateway, set `AI_PROVIDER=lovable` and
+   `LOVABLE_API_KEY`. For a custom image-to-image endpoint, set
+   `AI_PROVIDER=custom`, `AI_API_KEY`, and `AI_API_URL`.
+5. The cost-incurring `/api/public/tryon-test` diagnostic route is disabled
+   unless `TRYON_DIAGNOSTIC_TOKEN` is configured and sent as a bearer token.
 
 ## Known gaps / next steps
 

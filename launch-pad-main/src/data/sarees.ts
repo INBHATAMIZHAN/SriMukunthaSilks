@@ -28,10 +28,6 @@ export type Saree = {
   isFeatured: boolean;
   isTrending: boolean;
   isNewArrival: boolean;
-  /** AI Try-On: admin toggle — set false to hide the "AI Try Saree" button for this product. */
-  tryOnEnabled: boolean;
-  /** AI Try-On: highest-quality flat-lay image used as the AI's clothing reference. Falls back to mainImage. */
-  tryOnReferenceImage?: string;
 };
 
 const base = (i: number): Pick<Saree, "sizes" | "brand"> => ({
@@ -283,8 +279,6 @@ const seeds: Array<
 export const sarees: Saree[] = seeds.map((s, i) => ({
   id: `saree-${i + 1}`,
   galleryImages: [s.mainImage],
-  tryOnEnabled: true,
-  tryOnReferenceImage: s.mainImage,
   ...base(i),
   ...s,
 }));

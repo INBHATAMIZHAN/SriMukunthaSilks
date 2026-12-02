@@ -22,7 +22,6 @@ const live: Saree[] = mongoSarees.map((m, i) => ({
   isFeatured: false,
   isTrending: false,
   isNewArrival: true,
-  tryOnEnabled: true,
 }));
 
 export const allSarees: Saree[] = [...sarees, ...live];

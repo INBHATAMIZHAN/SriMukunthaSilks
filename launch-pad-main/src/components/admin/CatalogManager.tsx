@@ -29,7 +29,6 @@ type ProductForm = {
   reviews: string;
   mainImage: string;
   galleryImages: string[];
-  tryOnReferenceImage: string;
   isFeatured: boolean;
   isTrending: boolean;
   isNewArrival: boolean;
@@ -53,7 +52,6 @@ const emptyForm = (): ProductForm => ({
   reviews: "0",
   mainImage: "",
   galleryImages: [],
-  tryOnReferenceImage: "",
   isFeatured: false,
   isTrending: false,
   isNewArrival: true,
@@ -78,7 +76,6 @@ function toForm(saree: Saree): ProductForm {
     reviews: String(saree.reviews),
     mainImage: saree.mainImage,
     galleryImages: saree.galleryImages,
-    tryOnReferenceImage: saree.tryOnReferenceImage ?? "",
     isFeatured: saree.isFeatured,
     isTrending: saree.isTrending,
     isNewArrival: saree.isNewArrival,
@@ -188,9 +185,6 @@ export function CatalogManager() {
         reviews: Number(form.reviews),
         mainImage,
         galleryImages,
-        ...(form.tryOnReferenceImage.trim()
-          ? { tryOnReferenceImage: form.tryOnReferenceImage.trim() }
-          : {}),
         isFeatured: form.isFeatured,
         isTrending: form.isTrending,
         isNewArrival: form.isNewArrival,
@@ -422,26 +416,6 @@ export function CatalogManager() {
                   className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-gold focus:outline-none"
                 />
               </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-1 block text-xs text-muted-foreground">
-                  AI try-on reference image URL (optional)
-                </span>
-                <input
-                  type="text"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="https://... or /api/catalog/images/..."
-                  value={form.tryOnReferenceImage}
-                  onChange={(event) => update("tryOnReferenceImage", event.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm focus:border-gold focus:outline-none"
-                />
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  Optional. Leave blank to use the main product image.
-                </span>
-              </label>
-              <p className="text-sm font-medium text-maroon sm:col-span-2">
-                AI Try Saree is enabled automatically for every collection.
-              </p>
               <div className="flex flex-wrap gap-x-6 gap-y-3 sm:col-span-2">
                 {(
                   [

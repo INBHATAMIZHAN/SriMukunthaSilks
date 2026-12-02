@@ -1,16 +1,12 @@
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { Eye, Heart, ShoppingBag, Star } from "lucide-react";
-import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useStore } from "@/lib/store";
 import { useCustomer } from "@/lib/customer-context";
 import { inr, type Saree } from "@/data/sarees";
-import { AiTryOnButton } from "@/components/tryon/AiTryOnButton";
-import { TryOnModal, catalogSareeToTryOnRef } from "@/components/tryon/TryOnModal";
 import { DELIVERY_CHARGE } from "@/lib/brand";
 
 export function ProductCard({ saree, index = 0 }: { saree: Saree; index?: number }) {
-  const [tryOnOpen, setTryOnOpen] = useState(false);
   const { addToCart, toggleWish, wishlist } = useStore();
   const { customer } = useCustomer();
   const navigate = useNavigate();
@@ -84,16 +80,6 @@ export function ProductCard({ saree, index = 0 }: { saree: Saree; index?: number
       </div>
 
       <div className="p-6">
-        {saree.tryOnEnabled && (
-          <AiTryOnButton
-            onClick={(e) => {
-              e.stopPropagation();
-              setTryOnOpen(true);
-            }}
-            className="mb-5 w-full"
-          />
-        )}
-
         <p className="text-[0.55rem] tracking-[0.3em] text-maroon/55 uppercase">{saree.category}</p>
         <Link to="/product/$id" params={{ id: saree.id }}>
           <h3 className="mt-2 font-display text-xl leading-snug text-maroon hover:text-gold">
@@ -155,12 +141,6 @@ export function ProductCard({ saree, index = 0 }: { saree: Saree; index?: number
           Enquire about this saree
         </Link>
       </div>
-
-      <AnimatePresence>
-        {tryOnOpen && (
-          <TryOnModal saree={catalogSareeToTryOnRef(saree)} onClose={() => setTryOnOpen(false)} />
-        )}
-      </AnimatePresence>
     </motion.article>
   );
 }

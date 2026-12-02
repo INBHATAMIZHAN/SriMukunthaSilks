@@ -1,13 +1,10 @@
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useState } from "react";
 import { inr, type MongoSaree } from "@/data/mongo-sarees";
-import { AiTryOnButton } from "@/components/tryon/AiTryOnButton";
-import { TryOnModal } from "@/components/tryon/TryOnModal";
 
 /** Product card for sarees synced from the Silks catalogue, with a thumbnail gallery. */
 export function LiveSareeCard({ saree }: { saree: MongoSaree }) {
   const [active, setActive] = useState(0);
-  const [tryOnOpen, setTryOnOpen] = useState(false);
 
   return (
     <motion.article
@@ -53,35 +50,7 @@ export function LiveSareeCard({ saree }: { saree: MongoSaree }) {
         <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{saree.description}</p>
         <p className="mt-6 font-display text-3xl text-gilded">{inr(saree.price)}</p>
         <p className="mt-2 text-xs text-muted-foreground">Inclusive of all taxes · Free shipping</p>
-
-        <AiTryOnButton
-          onClick={(e) => {
-            e.stopPropagation();
-            setTryOnOpen(true);
-          }}
-          className="mt-6 w-full sm:w-fit"
-        />
       </div>
-
-      <AnimatePresence>
-        {tryOnOpen && (
-          <TryOnModal
-            saree={{
-              id: saree.id,
-              title: saree.name,
-              price: saree.price,
-              discountPrice: null,
-              fabric: "Pure Silk",
-              color: saree.category,
-              category: saree.category,
-              mainImage: saree.images[0] ?? "",
-              galleryImages: saree.images,
-              tryOnReferenceImage: saree.images[0],
-            }}
-            onClose={() => setTryOnOpen(false)}
-          />
-        )}
-      </AnimatePresence>
     </motion.article>
   );
 }

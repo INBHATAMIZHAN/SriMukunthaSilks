@@ -13,16 +13,6 @@ type CatalogDocument = Document & {
   deleted?: boolean;
 };
 
-function enableTryOn(product: Saree): Saree {
-  const referenceImage =
-    product.tryOnReferenceImage || product.mainImage || product.galleryImages[0];
-  return {
-    ...product,
-    tryOnEnabled: true,
-    ...(referenceImage ? { tryOnReferenceImage: referenceImage } : {}),
-  };
-}
-
 export async function getCatalogSarees(): Promise<Saree[]> {
   const database = await getMongoDatabase();
   const stored = await database
@@ -38,10 +28,8 @@ export async function getCatalogSarees(): Promise<Saree[]> {
   return [
     ...allSarees
       .filter((saree) => !deletedIds.has(saree.id))
-      .map((saree) => enableTryOn(updates.get(saree.id) ?? saree)),
-    ...active
-      .filter((document) => !staticIds.has(document.id))
-      .map((document) => enableTryOn(document.product)),
+      .map((saree) => updates.get(saree.id) ?? saree),
+    ...active.filter((document) => !staticIds.has(document.id)).map((document) => document.product),
   ];
 }
 

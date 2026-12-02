@@ -40,7 +40,6 @@ const productSchema = z.object({
   isFeatured: z.boolean(),
   isTrending: z.boolean(),
   isNewArrival: z.boolean(),
-  tryOnReferenceImage: imageUrlSchema.optional(),
 });
 
 async function authorize(request: Request) {
@@ -90,12 +89,9 @@ export const Route = createFileRoute("/api/admin/catalog")({
           );
         }
         try {
-          const { tryOnReferenceImage, ...productFields } = parsed.data;
           const product: Saree = {
-            ...productFields,
+            ...parsed.data,
             id: newCatalogProductId(),
-            tryOnEnabled: true,
-            ...(tryOnReferenceImage ? { tryOnReferenceImage } : {}),
           };
           await saveCatalogProduct(product);
           return Response.json({ saree: product }, { status: 201 });
@@ -129,12 +125,9 @@ export const Route = createFileRoute("/api/admin/catalog")({
           );
         }
         try {
-          const { tryOnReferenceImage, ...productFields } = parsed.data;
           const product: Saree = {
-            ...productFields,
+            ...parsed.data,
             id: parsed.data.id,
-            tryOnEnabled: true,
-            ...(tryOnReferenceImage ? { tryOnReferenceImage } : {}),
           };
           const exists = (await getCatalogSarees()).some((saree) => saree.id === product.id);
           if (!exists) return Response.json({ error: "Saree not found." }, { status: 404 });

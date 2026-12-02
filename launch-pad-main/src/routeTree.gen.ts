@@ -35,8 +35,6 @@ import { Route as ApiCustomerRegisterRouteImport } from './routes/api/customer/r
 import { Route as ApiCustomerSessionRouteImport } from './routes/api/customer/session'
 import { Route as ApiOrdersIndexRouteImport } from './routes/api/orders/index'
 import { Route as ApiOrdersQuoteRouteImport } from './routes/api/orders/quote'
-import { Route as ApiPublicTryonHealthRouteImport } from './routes/api/public/tryon-health'
-import { Route as ApiPublicTryonTestRouteImport } from './routes/api/public/tryon-test'
 import { Route as ApiAdminCatalogImagesRouteImport } from './routes/api/admin/catalog/images'
 import { Route as ApiCatalogImagesIdRouteImport } from './routes/api/catalog/images.$id'
 
@@ -170,16 +168,6 @@ const ApiOrdersQuoteRoute = ApiOrdersQuoteRouteImport.update({
   path: '/api/orders/quote',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicTryonHealthRoute = ApiPublicTryonHealthRouteImport.update({
-  id: '/api/public/tryon-health',
-  path: '/api/public/tryon-health',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicTryonTestRoute = ApiPublicTryonTestRouteImport.update({
-  id: '/api/public/tryon-test',
-  path: '/api/public/tryon-test',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiAdminCatalogImagesRoute = ApiAdminCatalogImagesRouteImport.update({
   id: '/images',
   path: '/images',
@@ -217,8 +205,6 @@ export interface FileRoutesByFullPath {
   '/api/customer/register': typeof ApiCustomerRegisterRoute
   '/api/customer/session': typeof ApiCustomerSessionRoute
   '/api/orders/quote': typeof ApiOrdersQuoteRoute
-  '/api/public/tryon-health': typeof ApiPublicTryonHealthRoute
-  '/api/public/tryon-test': typeof ApiPublicTryonTestRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/admin/catalog/images': typeof ApiAdminCatalogImagesRoute
   '/api/catalog/images/$id': typeof ApiCatalogImagesIdRoute
@@ -249,8 +235,6 @@ export interface FileRoutesByTo {
   '/api/customer/register': typeof ApiCustomerRegisterRoute
   '/api/customer/session': typeof ApiCustomerSessionRoute
   '/api/orders/quote': typeof ApiOrdersQuoteRoute
-  '/api/public/tryon-health': typeof ApiPublicTryonHealthRoute
-  '/api/public/tryon-test': typeof ApiPublicTryonTestRoute
   '/api/orders': typeof ApiOrdersIndexRoute
   '/api/admin/catalog/images': typeof ApiAdminCatalogImagesRoute
   '/api/catalog/images/$id': typeof ApiCatalogImagesIdRoute
@@ -282,8 +266,6 @@ export interface FileRoutesById {
   '/api/customer/register': typeof ApiCustomerRegisterRoute
   '/api/customer/session': typeof ApiCustomerSessionRoute
   '/api/orders/quote': typeof ApiOrdersQuoteRoute
-  '/api/public/tryon-health': typeof ApiPublicTryonHealthRoute
-  '/api/public/tryon-test': typeof ApiPublicTryonTestRoute
   '/api/orders/': typeof ApiOrdersIndexRoute
   '/api/admin/catalog/images': typeof ApiAdminCatalogImagesRoute
   '/api/catalog/images/$id': typeof ApiCatalogImagesIdRoute
@@ -316,8 +298,6 @@ export interface FileRouteTypes {
     | '/api/customer/register'
     | '/api/customer/session'
     | '/api/orders/quote'
-    | '/api/public/tryon-health'
-    | '/api/public/tryon-test'
     | '/api/orders/'
     | '/api/admin/catalog/images'
     | '/api/catalog/images/$id'
@@ -348,8 +328,6 @@ export interface FileRouteTypes {
     | '/api/customer/register'
     | '/api/customer/session'
     | '/api/orders/quote'
-    | '/api/public/tryon-health'
-    | '/api/public/tryon-test'
     | '/api/orders'
     | '/api/admin/catalog/images'
     | '/api/catalog/images/$id'
@@ -380,8 +358,6 @@ export interface FileRouteTypes {
     | '/api/customer/register'
     | '/api/customer/session'
     | '/api/orders/quote'
-    | '/api/public/tryon-health'
-    | '/api/public/tryon-test'
     | '/api/orders/'
     | '/api/admin/catalog/images'
     | '/api/catalog/images/$id'
@@ -413,8 +389,6 @@ export interface RootRouteChildren {
   ApiCustomerRegisterRoute: typeof ApiCustomerRegisterRoute
   ApiCustomerSessionRoute: typeof ApiCustomerSessionRoute
   ApiOrdersQuoteRoute: typeof ApiOrdersQuoteRoute
-  ApiPublicTryonHealthRoute: typeof ApiPublicTryonHealthRoute
-  ApiPublicTryonTestRoute: typeof ApiPublicTryonTestRoute
   ApiOrdersIndexRoute: typeof ApiOrdersIndexRoute
 }
 
@@ -602,20 +576,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOrdersQuoteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/tryon-health': {
-      id: '/api/public/tryon-health'
-      path: '/api/public/tryon-health'
-      fullPath: '/api/public/tryon-health'
-      preLoaderRoute: typeof ApiPublicTryonHealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/tryon-test': {
-      id: '/api/public/tryon-test'
-      path: '/api/public/tryon-test'
-      fullPath: '/api/public/tryon-test'
-      preLoaderRoute: typeof ApiPublicTryonTestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/admin/catalog/images': {
       id: '/api/admin/catalog/images'
       path: '/images'
@@ -683,8 +643,6 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCustomerRegisterRoute: ApiCustomerRegisterRoute,
   ApiCustomerSessionRoute: ApiCustomerSessionRoute,
   ApiOrdersQuoteRoute: ApiOrdersQuoteRoute,
-  ApiPublicTryonHealthRoute: ApiPublicTryonHealthRoute,
-  ApiPublicTryonTestRoute: ApiPublicTryonTestRoute,
   ApiOrdersIndexRoute: ApiOrdersIndexRoute,
 }
 export const routeTree = rootRouteImport

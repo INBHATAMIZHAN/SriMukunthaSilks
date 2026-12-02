@@ -652,12 +652,12 @@ commit that file):
 MONGODB_URI=mongodb+srv://<database-user>:<url-encoded-database-password>@<cluster-host>/?retryWrites=true&w=majority
 MONGODB_ADMIN_USERNAME=your-admin-id
 MONGODB_ADMIN_PASSWORD=your-admin-password
-UPI_PAYEE_ADDRESS=your-upi-id
 ```
 
 URL-encode any special characters in the MongoDB user's password. Set the
 MongoDB Atlas network access rules to allow the server running this application
-and grant the database user access to the `SriMukunthaSilks` database.
+and grant the database user access to the `SriMukunthaSilks` database. The
+checkout UPI payee address is configured in `src/lib/brand.ts`.
 Administrators sign in at `/admin`. Sessions use a random HttpOnly,
 SameSite=Strict cookie, with only a SHA-256 token hash stored in MongoDB; they
 expire after eight hours. The public enquiry endpoint can submit new records,

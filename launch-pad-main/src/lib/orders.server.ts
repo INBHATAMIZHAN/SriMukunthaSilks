@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { priceOf } from "@/data/catalog";
-import { DELIVERY_CHARGE, FREE_SHIPPING_ABOVE } from "@/lib/brand";
+import { DELIVERY_CHARGE, FREE_SHIPPING_ABOVE, UPI_PAYEE_ADDRESS } from "@/lib/brand";
 import { getCatalogSarees } from "@/lib/catalog.server";
 import type { CustomerProfile } from "@/lib/customer-auth.server";
 import { getMongoDatabase, mongoCollections } from "@/lib/mongo.server";
@@ -133,8 +133,7 @@ export async function createPendingUpiOrder(
   input: CheckoutRequest,
   customerProfile: CustomerProfile,
 ) {
-  const payeeAddress = process.env["UPI_PAYEE_ADDRESS"];
-  if (!payeeAddress) throw new Error("Missing UPI_PAYEE_ADDRESS environment variable.");
+  const payeeAddress = UPI_PAYEE_ADDRESS;
 
   const database = await getMongoDatabase();
   const quote = await calculateOrderQuote(input, customerProfile);

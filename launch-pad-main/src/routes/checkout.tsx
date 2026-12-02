@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { CheckCircle2, ExternalLink, MapPin, ShieldCheck } from "lucide-react";
-import paymentQr from "@/assets/QR.svg";
+import paymentQr from "@/assets/QR.png";
 import { priceOf } from "@/data/catalog";
 import { inr } from "@/data/sarees";
 import { useStore } from "@/lib/store";

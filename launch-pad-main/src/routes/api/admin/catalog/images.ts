@@ -8,7 +8,7 @@ import {
 import { getMongoDatabase } from "@/lib/mongo.server";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 10;
 
 function isValidImage(type: string, bytes: Buffer) {
   if (type === "image/jpeg")

@@ -344,7 +344,7 @@ export function CatalogManager() {
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs text-muted-foreground">
-                  Product images (JPEG, PNG, WebP; up to 5 MB each)
+                  Product images (up to 10 on mobile or desktop; 5 MB max each)
                 </span>
                 <input
                   type="file"

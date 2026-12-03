@@ -15,7 +15,10 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState("");
 
   const refreshCatalog = useCallback(async () => {
-    const response = await fetch("/api/catalog", { credentials: "same-origin" });
+    const response = await fetch("/api/catalog", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
     const payload = await readCatalogResponse(response);
     if (!response.ok || !payload.sarees) {
       throw new Error(payload.error ?? "Could not load the saree collection.");

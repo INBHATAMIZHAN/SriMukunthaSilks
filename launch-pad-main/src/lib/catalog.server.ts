@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { ObjectId, type Document } from "mongodb";
 import { allSarees } from "@/data/catalog";
 import type { Saree } from "@/data/sarees";
@@ -34,22 +34,22 @@ export async function getCatalogSarees(): Promise<Saree[]> {
 }
 
 export function newCatalogProductId(): string {
-  return `admin-${Date.now()}-${randomBytes(4).toString("hex")}`;
+  return `admin-${randomUUID()}`;
 }
 
 export async function saveCatalogProduct(product: Saree): Promise<void> {
   const database = await getMongoDatabase();
   const products = database.collection<CatalogDocument>(mongoCollections.products);
-  const existing = await products.findOne({ id: product.id }, { projection: { createdAt: 1 } });
   const now = new Date();
-  await products.replaceOne(
+  await products.updateOne(
     { id: product.id },
     {
-      _id: existing?._id ?? new ObjectId(),
-      id: product.id,
-      product,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
+      $set: { product, updatedAt: now, deleted: false },
+      $setOnInsert: {
+        _id: new ObjectId(),
+        id: product.id,
+        createdAt: now,
+      },
     },
     { upsert: true },
   );
@@ -61,17 +61,16 @@ export async function deleteCatalogProduct(id: string): Promise<boolean> {
 
   const database = await getMongoDatabase();
   const products = database.collection<CatalogDocument>(mongoCollections.products);
-  const existing = await products.findOne({ id }, { projection: { createdAt: 1 } });
   const now = new Date();
-  await products.replaceOne(
+  await products.updateOne(
     { id },
     {
-      _id: existing?._id ?? new ObjectId(),
-      id,
-      product,
-      createdAt: existing?.createdAt ?? now,
-      updatedAt: now,
-      deleted: true,
+      $set: { product, updatedAt: now, deleted: true },
+      $setOnInsert: {
+        _id: new ObjectId(),
+        id,
+        createdAt: now,
+      },
     },
     { upsert: true },
   );

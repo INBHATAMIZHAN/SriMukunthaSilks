@@ -7,7 +7,10 @@ export const Route = createFileRoute("/api/catalog")({
     handlers: {
       GET: async () => {
         try {
-          return Response.json({ sarees: await getCatalogSarees() });
+          return Response.json(
+            { sarees: await getCatalogSarees() },
+            { headers: { "Cache-Control": "no-store" } },
+          );
         } catch (error) {
           return customerBackendFailure(error, "catalog-read");
         }

@@ -62,7 +62,10 @@ export const Route = createFileRoute("/api/admin/catalog")({
         const auth = await authorize(request);
         if (auth instanceof Response) return auth;
         try {
-          return Response.json({ sarees: await getCatalogSarees() });
+          return Response.json(
+            { sarees: await getCatalogSarees() },
+            { headers: { "Cache-Control": "no-store" } },
+          );
         } catch (error) {
           return adminCatalogFailure(error, "admin-catalog-read");
         }

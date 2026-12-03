@@ -98,7 +98,10 @@ export function CatalogManager() {
   const [notice, setNotice] = useState("");
 
   const refreshProducts = async () => {
-    const response = await fetch("/api/admin/catalog", { credentials: "same-origin" });
+    const response = await fetch("/api/admin/catalog", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
     const payload = await readPayload(response);
     if (!response.ok || !payload.sarees) {
       throw new Error(payload.error ?? "Could not load the saree collection.");

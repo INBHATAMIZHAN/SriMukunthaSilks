@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GridFSBucket, ObjectId } from "mongodb";
-import { backendFailure, getAdminUsername, isSameOriginRequest } from "@/lib/admin-auth.server";
+import {
+  adminCatalogFailure,
+  getAdminUsername,
+  isSameOriginRequest,
+} from "@/lib/admin-auth.server";
 import { getMongoDatabase } from "@/lib/mongo.server";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -38,7 +42,7 @@ export const Route = createFileRoute("/api/admin/catalog/images")({
             return Response.json({ error: "Admin authentication required." }, { status: 401 });
           }
         } catch (error) {
-          return backendFailure(error, "admin-image-auth");
+          return adminCatalogFailure(error, "admin-image-auth");
         }
 
         let form: FormData;
@@ -92,7 +96,7 @@ export const Route = createFileRoute("/api/admin/catalog/images")({
             images: uploaded.map((id) => `/api/catalog/images/${id}`),
           });
         } catch (error) {
-          return backendFailure(error, "admin-image-upload");
+          return adminCatalogFailure(error, "admin-image-upload");
         }
       },
     },

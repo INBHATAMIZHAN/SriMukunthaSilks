@@ -1,4 +1,5 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { MongoServerError } from "mongodb";
 import { getMongoDatabase, mongoCollections } from "@/lib/mongo.server";
 import { isSameOriginRequest as validateSameOriginRequest } from "@/lib/request-origin.server";
 
@@ -99,18 +100,39 @@ export function isSameOriginRequest(request: Request): boolean {
 }
 
 export function backendFailure(error: unknown, operation: string): Response {
+  return databaseFailure(error, operation, false);
+}
+
+export function adminCatalogFailure(error: unknown, operation: string): Response {
+  return databaseFailure(error, operation, true);
+}
+
+function isStorageLimitError(error: unknown): error is MongoServerError {
+  if (!(error instanceof MongoServerError)) return false;
+  return (
+    /no space left|not enough space|(?:storage|disk|quota).{0,80}(?:full|limit|exceed|maximum|capacity)|(?:full|limit|exceed|maximum|capacity).{0,80}(?:storage|disk|quota)/i.test(
+      error.message,
+    ) ||
+    (error.code === 8000 && /(storage|disk|quota|space)/i.test(error.message))
+  );
+}
+
+function databaseFailure(error: unknown, operation: string, reportStorageLimit: boolean): Response {
   console.error(
     `[${operation}] Database request failed`,
     error instanceof Error ? error.message : "Unknown database error.",
   );
   const isMissingConfiguration =
     error instanceof Error && error.message.startsWith("Missing MONGODB_");
+  const isStorageFull = reportStorageLimit && isStorageLimitError(error);
   return Response.json(
     {
       error: isMissingConfiguration
         ? "MongoDB or admin credentials are not configured on the server."
-        : "The request could not be completed. Please try again.",
+        : isStorageFull
+          ? "Database storage is full. Free up database space or increase its storage, then try again."
+          : "The request could not be completed. Please try again.",
     },
-    { status: 503 },
+    { status: isStorageFull ? 507 : 503 },
   );
 }

@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
-import { backendFailure, getAdminUsername, isSameOriginRequest } from "@/lib/admin-auth.server";
+import {
+  adminCatalogFailure,
+  getAdminUsername,
+  isSameOriginRequest,
+} from "@/lib/admin-auth.server";
 import {
   deleteCatalogProduct,
   getCatalogSarees,
@@ -47,7 +51,7 @@ async function authorize(request: Request) {
     const username = await getAdminUsername(request);
     return username ?? Response.json({ error: "Admin authentication required." }, { status: 401 });
   } catch (error) {
-    return backendFailure(error, "admin-catalog-auth");
+    return adminCatalogFailure(error, "admin-catalog-auth");
   }
 }
 
@@ -60,7 +64,7 @@ export const Route = createFileRoute("/api/admin/catalog")({
         try {
           return Response.json({ sarees: await getCatalogSarees() });
         } catch (error) {
-          return backendFailure(error, "admin-catalog-read");
+          return adminCatalogFailure(error, "admin-catalog-read");
         }
       },
       POST: async ({ request }) => {
@@ -96,7 +100,7 @@ export const Route = createFileRoute("/api/admin/catalog")({
           await saveCatalogProduct(product);
           return Response.json({ saree: product }, { status: 201 });
         } catch (error) {
-          return backendFailure(error, "admin-catalog-create");
+          return adminCatalogFailure(error, "admin-catalog-create");
         }
       },
       PATCH: async ({ request }) => {
@@ -134,7 +138,7 @@ export const Route = createFileRoute("/api/admin/catalog")({
           await saveCatalogProduct(product);
           return Response.json({ saree: product });
         } catch (error) {
-          return backendFailure(error, "admin-catalog-update");
+          return adminCatalogFailure(error, "admin-catalog-update");
         }
       },
       DELETE: async ({ request }) => {
@@ -152,7 +156,7 @@ export const Route = createFileRoute("/api/admin/catalog")({
           if (!deleted) return Response.json({ error: "Saree not found." }, { status: 404 });
           return Response.json({ deleted: true });
         } catch (error) {
-          return backendFailure(error, "admin-catalog-delete");
+          return adminCatalogFailure(error, "admin-catalog-delete");
         }
       },
     },

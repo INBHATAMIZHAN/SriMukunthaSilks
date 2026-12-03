@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ImagePlus, Plus, Save, Trash2 } from "lucide-react";
 import type { Saree } from "@/data/sarees";
 import { useCatalog } from "@/lib/catalog-context";
@@ -57,6 +57,8 @@ const emptyForm = (): ProductForm => ({
   isNewArrival: true,
 });
 
+const MAX_PRODUCT_IMAGES = 10;
+
 function toForm(saree: Saree): ProductForm {
   return {
     id: saree.id,
@@ -96,6 +98,7 @@ export function CatalogManager() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   const refreshProducts = async () => {
     const response = await fetch("/api/admin/catalog", {
@@ -346,18 +349,67 @@ export function CatalogManager() {
                 <span className="mb-1 block text-xs text-muted-foreground">
                   Product images (up to 10 on mobile or desktop; 5 MB max each)
                 </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  onChange={(event) => setImages(Array.from(event.target.files ?? []))}
-                  className="block w-full rounded-xl border border-border bg-background px-4 py-3 text-sm"
-                />
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    disabled={busy || images.length >= MAX_PRODUCT_IMAGES}
+                    onClick={() => imageInputRef.current?.click()}
+                    className="flex items-center gap-2 rounded-full border border-maroon/30 px-4 py-2.5 text-sm text-maroon disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Plus className="h-4 w-4" /> Add images
+                  </button>
+                  <span className="text-xs text-muted-foreground">
+                    Choose photos one at a time or select several, then tap Add images again.
+                  </span>
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    tabIndex={-1}
+                    aria-label="Choose product images"
+                    onChange={(event) => {
+                      const selected = Array.from(event.currentTarget.files ?? []);
+                      event.currentTarget.value = "";
+                      if (images.length + selected.length > MAX_PRODUCT_IMAGES) {
+                        setNotice(`You can add up to ${MAX_PRODUCT_IMAGES} images per saree.`);
+                        return;
+                      }
+                      setImages((current) => [...current, ...selected]);
+                      setNotice("");
+                    }}
+                    className="sr-only"
+                  />
+                </div>
                 {images.length > 0 ? (
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {images.length} new image{images.length === 1 ? "" : "s"} selected. First image
-                    will be the cover.
-                  </p>
+                  <div className="mt-3 space-y-2">
+                    <p className="text-xs text-muted-foreground">
+                      {images.length} of {MAX_PRODUCT_IMAGES} images selected. First image will be
+                      the cover.
+                    </p>
+                    {images.map((image, index) => (
+                      <div
+                        key={`${image.name}-${image.lastModified}-${index}`}
+                        className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-xs"
+                      >
+                        <span className="min-w-0 truncate">
+                          {index === 0 ? "Cover: " : ""}
+                          {image.name}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            setImages((current) => current.filter((_, i) => i !== index))
+                          }
+                          aria-label={`Remove ${image.name}`}
+                          className="shrink-0 text-maroon underline disabled:opacity-50"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 ) : form.mainImage ? (
                   <div className="mt-3 flex items-center gap-3">
                     <img

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Eye, Heart, ShoppingBag, Star } from "lucide-react";
+import { Eye, Heart, Phone, ShoppingBag, Star } from "lucide-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useStore } from "@/lib/store";
 import { useCustomer } from "@/lib/customer-context";
@@ -131,15 +131,25 @@ export function ProductCard({ saree, index = 0 }: { saree: Saree; index?: number
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-gilded py-2.5 text-center text-[0.65rem] font-medium tracking-[0.2em] text-maroon-deep uppercase transition-colors hover:bg-gold disabled:opacity-40"
         >
           <ShoppingBag className="h-4 w-4" />
-          Direct online shopping
+          Direct online order
         </button>
-        <Link
-          to="/contact"
-          search={{ product: saree.id }}
-          className="mt-3 block w-full rounded-full border border-maroon/30 py-2.5 text-center text-[0.65rem] tracking-[0.25em] text-maroon uppercase transition-colors hover:bg-maroon hover:text-cream"
-        >
-          Enquire about this saree
-        </Link>
+        <div className="mt-3 flex items-center gap-2">
+          <Link
+            to="/contact"
+            search={{ product: saree.id }}
+            className="min-w-0 flex-1 rounded-full border border-maroon/30 px-3 py-2.5 text-center text-[0.6rem] tracking-[0.15em] text-maroon uppercase transition-colors hover:bg-maroon hover:text-cream"
+          >
+            Enquire about this saree
+          </Link>
+          <a
+            href="tel:+919150855305"
+            aria-label="Call Sri Mukuntha Silks at +91 91508 55305"
+            title="Call Sri Mukuntha Silks"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-maroon text-cream transition-colors hover:bg-maroon/90"
+          >
+            <Phone className="h-4 w-4" />
+          </a>
+        </div>
       </div>
     </motion.article>
   );
